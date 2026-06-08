@@ -1,0 +1,38 @@
+# MATLAB
+*.asv
+*.mat
+*.mex*
+*.mexa64
+*.mexw64
+*.mexmaci64
+slprj/
+
+# Resultats de simulation
+results/
+*.png
+*.fig
+
+# Editeurs / IDE
+.vscode/
+.idea/
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Compilation / build
+*.o
+*.obj
+
+# LaTeX (au cas ou)
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.nlo
+*.synctex.gz
