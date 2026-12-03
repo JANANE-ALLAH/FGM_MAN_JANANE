@@ -115,4 +115,4 @@ Si vous utilisez ce code, citez :
 
 ## Licence
 
-Code académique de recherche — usage libre pour la recherche et l'enseignement, avec attribution.
+Licence MIT : voir [LICENSE](LICENSE). Si vous utilisez ce code, citez le mémoire (référence ci-dessus).
