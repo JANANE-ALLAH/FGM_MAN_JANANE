@@ -86,7 +86,7 @@ La flèche augmente avec l'exposant $N$ (moins d'acier, donc moins rigide), et l
 
 ---
 
-## Corrections du 6 décembre 2026
+## Corrections du 7 décembre 2026
 
 Deux erreurs de l'implémentation d'origine sont corrigées (détail dans [docs/THEORY_CODE_MAPPING.md § 6](docs/THEORY_CODE_MAPPING.md)) :
 
@@ -143,7 +143,7 @@ Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) pour le graphe d'appel complet
 1. Les paramètres physiques sont codés en dur dans le driver et dans `COMPOR.m`.
 2. Le jacobien Q8 est supposé constant rectangulaire (`detJ = a*b/4`).
 3. `ORDER_1.m`, `OrdreP.m`, `SM_FPNL.m` et `fe_elm.m` (code historique non appelé par les drivers) attendent encore une matrice `D` constante.
-4. Les résultats des cas FGM et bi-couche du mémoire (Fig. 3.8 à 3.13) ne sont plus ceux de l'implémentation d'origine : voir « Corrections du 6 décembre 2026 » ci-dessous.
+4. Les résultats des cas FGM et bi-couche du mémoire (Fig. 3.8 à 3.13) ne sont plus ceux de l'implémentation d'origine : voir « Corrections du 7 décembre 2026 » ci-dessous.
 
 Voir [docs/DEVELOPER_GUIDE.md § 5](docs/DEVELOPER_GUIDE.md) pour la liste complète et les correctifs proposés.
 

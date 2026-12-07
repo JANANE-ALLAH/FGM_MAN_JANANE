@@ -119,7 +119,7 @@ Conformité : ✓ (le `−Fp` correspond bien au `−F^{nl}_{P-1}` de l'équatio
 
 Le cas `'BICOUCHE'` existe dans [`COMPOR.m`](../COMPOR.m) (acier au-dessus du plan moyen, zircon en dessous).
 
-**Correction du 6 déc. 2026** (cas `'FGM'` et `'BICOUCHE'`). L'ancienne version **additionnait** `D` (et `rho` pour le bi-couche) sur tous les points de Gauss de tous les éléments, puis passait cette somme comme **une seule matrice constante** à toutes les routines d'intégration. Conséquences : rigidité multipliée par 414 (46 éléments × 9 points), aucune variation de $E$ selon $z$, fraction volumique $(z/h+\tfrac12)^N$ évaluée hors de $[0,1]$ (le maillage va de $z=0$ à $z=L_z$ alors que la loi suppose $|z|\le h/2$).
+**Correction du 7 déc. 2026** (cas `'FGM'` et `'BICOUCHE'`). L'ancienne version **additionnait** `D` (et `rho` pour le bi-couche) sur tous les points de Gauss de tous les éléments, puis passait cette somme comme **une seule matrice constante** à toutes les routines d'intégration. Conséquences : rigidité multipliée par 414 (46 éléments × 9 points), aucune variation de $E$ selon $z$, fraction volumique $(z/h+\tfrac12)^N$ évaluée hors de $[0,1]$ (le maillage va de $z=0$ à $z=L_z$ alors que la loi suppose $|z|\le h/2$).
 
 Désormais `COMPOR` renvoie les propriétés **par point de Gauss** :
 

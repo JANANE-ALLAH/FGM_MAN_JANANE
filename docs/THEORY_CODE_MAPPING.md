@@ -15,7 +15,7 @@ Ce document trace, **équation par équation**, la correspondance entre le Chapi
 | Loi de mélange P-FGM, module d'Young | $E(z)_F = (E_1 - E_2)\,V(z)_m + E_2$ | [`COMPOR.m:75`](../COMPOR.m) : `E = g*Em + (1-g)*Ec` | ✅ (avec $E_1 = E_m$, $E_2 = E_c$) |
 | Loi de mélange P-FGM, Poisson | $\nu(z)_F = (\nu_1 - \nu_2)\,V(z)_m + \nu_2$ | [`COMPOR.m:76`](../COMPOR.m) : `V = g*Vm + (1-g)*Vc` | ✅ |
 | Loi de mélange P-FGM, densité | $\rho(z)_F = (\rho_1 - \rho_2)\,V(z)_m + \rho_2$ | [`COMPOR.m:77`](../COMPOR.m) : `rho(in,i) = g*rohm + (1-g)*rohc` | ✅ |
-| Fraction volumique | $V(z)_m = (z/h + 1/2)^N$ | [`COMPOR.m:70`](../COMPOR.m) : `g = (Zm/h + 0.5)^N_exposant`, où `Zm` est la cote du point de Gauss mesurée depuis le plan moyen (le maillage va de $z=0$ à $z=L_z$) | ✅ (corrigé le 6 déc. 2026, voir ci-dessous) |
+| Fraction volumique | $V(z)_m = (z/h + 1/2)^N$ | [`COMPOR.m:70`](../COMPOR.m) : `g = (Zm/h + 0.5)^N_exposant`, où `Zm` est la cote du point de Gauss mesurée depuis le plan moyen (le maillage va de $z=0$ à $z=L_z$) | ✅ (corrigé le 7 déc. 2026, voir ci-dessous) |
 
 ### 1.2 Champ de déplacement (§ 3.2.2)
 
@@ -53,7 +53,7 @@ A = [TETA(1)   0         TETA(3)   0       ;
 
 | Équation PDF | Code | Conformité |
 |---|---|---|
-| (3.8)–(3.9) $\{S\} = [C(z)]\{\gamma\}$, $[C(z)] = \tfrac{E(z)}{1-\nu(z)^2} \begin{bmatrix}1 & \nu & 0 \\ \nu & 1 & 0 \\ 0 & 0 & (1-\nu)/2\end{bmatrix}$ | [`COMPOR.m:78`](../COMPOR.m) : `D(:,:,in,i) = (E/(1-V^2))*[1 V 0; V 1 0; 0 0 (1-V)/2]` — évaluée à **chaque point de Gauss** et lue par `DPG.m` | ✅ (corrigé le 6 déc. 2026) |
+| (3.8)–(3.9) $\{S\} = [C(z)]\{\gamma\}$, $[C(z)] = \tfrac{E(z)}{1-\nu(z)^2} \begin{bmatrix}1 & \nu & 0 \\ \nu & 1 & 0 \\ 0 & 0 & (1-\nu)/2\end{bmatrix}$ | [`COMPOR.m:78`](../COMPOR.m) : `D(:,:,in,i) = (E/(1-V^2))*[1 V 0; V 1 0; 0 0 (1-V)/2]` — évaluée à **chaque point de Gauss** et lue par `DPG.m` | ✅ (corrigé le 7 déc. 2026) |
 
 ---
 
@@ -160,7 +160,7 @@ Ces écarts sont **typiques d'un code de recherche** où les paramètres sont aj
 
 ---
 
-## 6. Corrections du 6 décembre 2026 (`GAUSS.m`, `COMPOR.m`)
+## 6. Corrections du 7 décembre 2026 (`GAUSS.m`, `COMPOR.m`)
 
 Deux erreurs de l'implémentation d'origine faussaient les résultats ; elles sont corrigées et la validation linéaire (voir le [README](../README.md#validation-linéaire-contre-la-théorie-des-poutres)) confirme l'accord avec la théorie des poutres.
 
