@@ -52,8 +52,8 @@ Lz =  1;   % épaisseur de la poutre (m)
 ### 2.2 Matériau
 
 ```matlab
-TYPE_Materiau = 'FGM';   % 'CRM' (céramique) | 'MET' (métal) | 'FGM' (gradient)
-N_exposant    = 2;       % exposant de la loi de puissance V(z) = (z/h + 0.5)^N
+TYPE_Materiau = 'FGM';   % 'CRM' (céramique) | 'MET' (métal) | 'FGM' (gradient) | 'BICOUCHE'
+N_exposant    = 2;       % exposant de la loi de puissance V(z) = (z/h + 0.5)^N, z depuis le plan moyen
 ```
 
 Les propriétés des matériaux constitutifs sont **codées en dur** dans [`COMPOR.m`](../COMPOR.m) :
@@ -63,13 +63,15 @@ Les propriétés des matériaux constitutifs sont **codées en dur** dans [`COMP
 | Métal (Acier) | 2{,}10 × 10¹¹ | 0{,}30 | 7850 |
 | Céramique (Zircon) | 1{,}50 × 10¹¹ | 0{,}30 | 3000 |
 
-Pour modifier, éditer [`COMPOR.m`](../COMPOR.m) lignes 8-12 (MET), 16-18 (CRM), 30-35 (FGM).
+Pour modifier, éditer [`COMPOR.m`](../COMPOR.m) : lignes 24-35 (MET, CRM) et ligne 51 (métal et céramique de FGM et BICOUCHE).
+
+`COMPOR` renvoie, pour `'FGM'` et `'BICOUCHE'`, la loi de comportement et la masse volumique **à chaque point de Gauss** (la cote $z$ est mesurée depuis le plan moyen : métal sur la face supérieure, céramique sur la face inférieure) ; pour `'MET'` et `'CRM'`, une matrice 3×3 et un scalaire. Les routines d'intégration lisent la valeur locale avec `DPG.m` et `RPG.m`.
 
 ### 2.3 Chargement
 
 ```matlab
 Fx = 0;          % force horizontale (N)
-Fz = -1.5e8;     % force verticale  (N) — appliquée à l'extrémité libre
+Fz = -1e7;       % force verticale  (N) — appliquée à l'extrémité libre
 ```
 
 Le chargement est modulé temporellement par la fonction d'amplification `lamda = sin(15*t)` à la ligne 58 du driver.
@@ -101,10 +103,10 @@ Les coefficients de Newmark sont fixés dans [`intial.m`](../intial.m) :
 
 | Cas | TYPE_Materiau | N_exposant | nx | nz | dt | Tmax | P | Fz |
 |---|---|---|---|---|---|---|---|---|
-| P-FGM (Fig 3.8/3.9) | `'FGM'` | 2 | 25 | 5 | 1e-4 | 1.0 | 23 | -1e9 |
-| Bi-couche (Fig 3.8/3.9) | **non disponible** dans le code livré | — | — | — | — | — | — | — |
+| P-FGM (Fig 3.8/3.9) | `'FGM'` | 2 | 25 | 5 | 1e-4 | 1.0 | 23 | -1e7 |
+| Bi-couche (Fig 3.8/3.9) | `'BICOUCHE'` | — | 25 | 5 | 1e-4 | 1.0 | 23 | -1e7 |
 
-> Le cas bi-couche nécessite l'ajout d'une branche `case 'BICOUCHE'` dans [`COMPOR.m`](../COMPOR.m). Voir [DEVELOPER_GUIDE.md § 5.2](DEVELOPER_GUIDE.md).
+> **Charge.** Le mémoire annonce $F_z = -10^9$ N pour ces cas. Cette valeur avait été ajustée à la rigidité erronée de l'ancien `COMPOR.m` (rigidité multipliée par 414, voir [THEORY_CODE_MAPPING.md § 6](THEORY_CODE_MAPPING.md)) ; avec la loi de comportement corrigée elle donne des flèches de plusieurs mètres. Les cas utilisent $-10^7$ N, comme les poutres isotropes. Pour retrouver $-10^9$ N, modifier `cfg.Fz` dans `run_chapter3.m`.
 
 ### 3.3 § 3.5.3 — Influence de l'exposant N
 
@@ -114,7 +116,7 @@ Lancer trois simulations indépendantes avec :
 TYPE_Materiau = 'FGM';
 N_exposant    = 2;   % puis 5, puis 7
 nx = 25; nz = 5;
-Fz = -1e9;
+Fz = -1e7;
 dt = 2e-4; Tmax = 2.0;
 P = 23;
 ```

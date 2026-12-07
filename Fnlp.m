@@ -33,7 +33,7 @@ for iel=1:nelt
     for ii= 1:size(r,2)
         [~,G,detJ]=FForme(r(ii),s(ii),x,z);
         
-        [Sp,Bj,BrSpr,vteta,vsig]=Spnl(Iordre,G,ndl,Ue,Up,dU,D,IDIA_sig,IDIA_teta,vteta,vsig,NO);
+        [Sp,Bj,BrSpr,vteta,vsig]=Spnl(Iordre,G,ndl,Ue,Up,dU,DPG(D,iel,ii),IDIA_sig,IDIA_teta,vteta,vsig,NO);
         F=F+(Bj'*Sp+BrSpr)*detJ*w(ii);
         IDIA_sig=IDIA_sig+3;
         IDIA_teta=IDIA_teta+4;

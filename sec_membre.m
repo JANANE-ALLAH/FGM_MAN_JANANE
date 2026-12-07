@@ -26,7 +26,7 @@ NBN=8;
   end    
 
  %\\\\\\\\\\\\\\\\\\\\\\\\///// CALCUL DE SM ELEM ////\\\\\\\\\\\\\\\\\\\\\
- [SM_el]=SMELLO(rho,D,x,z,VEG,VEG_p,VEG_pp,a1,a2); 
+ [SM_el]=SMELLO(rho,D,x,z,VEG,VEG_p,VEG_pp,a1,a2,IM); 
  %\\\\\\\\\\\\\\////// ASSEMBLAGE DE LA MAT. RIGID. ELEM. ///\\\\\\\\\\\\\\       
     [I]=DDL_ELE(NO,ndl);
     edof=length(I);

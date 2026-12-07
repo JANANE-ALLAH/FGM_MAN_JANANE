@@ -28,7 +28,7 @@ P= 11       ;%ORDER DE TRANCATUR
 [bo,b1,b2,ao,a1,a2,fin,dU,Vn,Un,nsig,nteta]=intial(dt,nnoeud,ndl,P,nelt);
 %--------------------------------------------------------------|les matrices|--------------------------------------------------------------------
 [Kg,Mg]=Matrice(COOR,CONN,D,rho,Un);
-Fx=0      ;Fz=-1.5e8     ;
+Fx=0      ;Fz=-1e7       ;   % N ; -1.5e8 (version d'origine) etait calibre sur la rigidite FGM erronee de COMPOR
 [F]=force(Lx,COOR,Fx,Fz);
 KN=ao*Mg+Kg;
 [KN,Fg]=CoLimte(KN,F,fix);

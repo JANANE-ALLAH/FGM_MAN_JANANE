@@ -39,7 +39,7 @@ Le script produit :
 | Maillage | nx = 47, nz = 5 → 46 éléments Q8 |
 | Matériau | P-FGM Acier (haut, $z>0$) / Zircon (bas, $z<0$) |
 | Exposant N | 2 |
-| Force | $F_z(t) = -1{,}5 \times 10^8 \sin(15t)$ N à l'extrémité libre |
+| Force | $F_z(t) = -10^7 \sin(15t)$ N à l'extrémité libre |
 | Pas de temps | $\Delta t = 2 \times 10^{-4}$ s |
 | Durée | $T_{max} = 2$ s |
 | Ordre MAN | P = 11 |
@@ -49,13 +49,62 @@ Pour reproduire les autres cas-tests du Chapitre 3 (poutre isotrope Zircon, pout
 
 ---
 
+## Validation linéaire contre la théorie des poutres
+
+`validation_poutre.m` compare le modèle 2D Q8 (mêmes routines que `PRO_FGM.m` : `Maillage`, `COMPOR`, `Matrice`, `force`, `CoLimte`) à la théorie des poutres, pour une poutre encastrée-libre ($L_x = 10$ m, $L_z = 1$ m, largeur 1 m, maillage 47 × 5 nœuds, 46 éléments) :
+
+- **flèche statique** en bout sous $P = -10^6$ N, comparée à la formule de Timoshenko $w = \dfrac{PL^3}{3EI} + \dfrac{PL}{\kappa GA}$ ;
+- **première fréquence propre**, comparée à un modèle 1D de Timoshenko à 400 éléments.
+
+Les rigidités de référence ($EI$ autour du plan neutre, $\kappa GA$, $\rho A$, $\rho I$) sont **calculées dans le script par intégration du profil de matériau sur l'épaisseur**, indépendamment de `COMPOR.m`.
+
+```matlab
+validation_poutre                 % acier
+validation_poutre('FGM', 2)       % P-FGM, exposant N = 2
+validation_poutre('BICOUCHE')     % acier au-dessus, zircon en dessous
+```
+
+Résultat (code corrigé) :
+
+| Poutre | $EI$ (N·m²) | Flèche Q8 (mm) | Timoshenko (mm) | Écart | $f_1$ Q8 (Hz) | $f_1$ Timoshenko (Hz) | Écart |
+|---|---|---|---|---|---|---|---|
+| Acier (`MET`) | 1,7500e10 | −19,136 | −19,193 | −0,30 % | 8,307 | 8,290 | +0,20 % |
+| Zircon (`CRM`) | 1,2500e10 | −26,791 | −26,871 | −0,30 % | 11,357 | 11,334 | +0,20 % |
+| P-FGM, $N=2$ | 1,4353e10 | −23,336 | −23,404 | −0,29 % | 9,809 | 9,789 | +0,20 % |
+| P-FGM, $N=5$ | 1,3849e10 | −24,194 | −24,261 | −0,28 % | 10,603 | 10,584 | +0,19 % |
+| P-FGM, $N=7$ | 1,3654e10 | −24,543 | −24,607 | −0,26 % | 10,819 | 10,799 | +0,18 % |
+| Bi-couche | 1,4687e10 | −22,798 | −22,865 | −0,29 % | 9,157 | 9,139 | +0,20 % |
+
+Avant la correction, la même validation donnait : acier −19,2 % sur la flèche (poids de Gauss) ; P-FGM et bi-couche −99,8 % (rigidité multipliée par 414) et $f_1 = 148$ Hz au lieu de 9,8 Hz pour le P-FGM ; le « bi-couche » était en fait entièrement en acier.
+
+Deux autres contrôles ont été faits sur le code corrigé :
+
+- **cohérence des routines** (P-FGM $N=2$, maillage 25 × 5) : pour un petit déplacement, `residuVec` et `sec_membre` retrouvent $K\,U$ à $7 \times 10^{-9}$ près, et la masse totale correspond à l'intégrale exacte de $\rho(z)$ ;
+- **solveur MAN complet** : pour une charge faible ($F_z = -10^4$ N), la flèche en bout calculée par MAN (ordre $P=23$) coïncide avec une intégration de Newmark linéaire construite avec les mêmes $K$ et $M$, à $2 \times 10^{-8}$ près (résidu de l'ordre de $10^{-15}$).
+
+La flèche augmente avec l'exposant $N$ (moins d'acier, donc moins rigide), et la poutre bi-couche est plus rigide que le P-FGM $N=2$.
+
+---
+
+## Corrections du 6 décembre 2026
+
+Deux erreurs de l'implémentation d'origine sont corrigées (détail dans [docs/THEORY_CODE_MAPPING.md § 6](docs/THEORY_CODE_MAPPING.md)) :
+
+1. **`GAUSS.m`** : les poids des milieux de côtés et du centre étaient permutés (somme 4,89 au lieu de 4), ce qui majorait $K$ et $M$ de 22 %.
+2. **`COMPOR.m`** (`'FGM'`) : la matrice de comportement était additionnée sur tous les points de Gauss puis utilisée comme une seule matrice constante (rigidité multipliée par 414, aucun gradient selon $z$) ; la fraction volumique était évaluée hors de $[0,1]$ et $\rho$ écrasée. `COMPOR` renvoie maintenant $D$ et $\rho$ **par point de Gauss** (lus avec `DPG.m` et `RPG.m`).
+
+Les charges par défaut des cas P-FGM et bi-couche passent de $-10^9$ N (mémoire) à $-10^7$ N, la valeur du mémoire ayant été ajustée à la rigidité erronée.
+
+---
+
 ## Structure du projet
 
 ```
 FGM_MAN_JANANE/
 ├── PRO_FGM.m              Script principal (driver MAN + Newmark)
 ├── Maillage.m             Générateur de maillage Q8
-├── COMPOR.m               Loi de comportement (MET / CRM / FGM)
+├── COMPOR.m               Loi de comportement (MET / CRM / FGM / BICOUCHE)
+├── DPG.m, RPG.m           Lecture de D et rho au point de Gauss
 ├── Matrice.m              Assemblage matriciel global
 ├── Matric_elm.m           Matrices Ke, Me élémentaires
 ├── FForme.m, FUNCTION.m   Fonctions de forme Q8 sérendip
@@ -68,6 +117,8 @@ FGM_MAN_JANANE/
 ├── sec_membre.m, SMELLO.m Second membre dynamique
 ├── Fnlp.m, Spnl.m         Termes non-linéaires d'ordre P (MAN)
 ├── residuVec.m            Vérification du résidu de l'équation
+├── run_chapter3.m         Cas-tests du Chapitre 3 (run_chapter3({'acier'}) pour un seul)
+├── validation_poutre.m    Validation linéaire contre la théorie des poutres
 ├── docs/                  Documentation détaillée
 └── document.pdf           Mémoire de référence (Chapitre 3)
 ```
@@ -89,10 +140,10 @@ Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) pour le graphe d'appel complet
 
 ## Limitations connues
 
-1. La signature de `residuVec.m` est incohérente avec l'appel du driver — un correctif est documenté dans [docs/DEVELOPER_GUIDE.md § 5.1](docs/DEVELOPER_GUIDE.md).
-2. Le cas « composite bi-couche » (Fig 3.8/3.9 du mémoire) n'est pas implémenté dans `COMPOR.m`.
-3. Les paramètres physiques sont codés en dur dans le driver et dans `COMPOR.m`.
-4. Le jacobien Q8 est supposé constant rectangulaire (`detJ = a*b/4`).
+1. Les paramètres physiques sont codés en dur dans le driver et dans `COMPOR.m`.
+2. Le jacobien Q8 est supposé constant rectangulaire (`detJ = a*b/4`).
+3. `ORDER_1.m`, `OrdreP.m`, `SM_FPNL.m` et `fe_elm.m` (code historique non appelé par les drivers) attendent encore une matrice `D` constante.
+4. Les résultats des cas FGM et bi-couche du mémoire (Fig. 3.8 à 3.13) ne sont plus ceux de l'implémentation d'origine : voir « Corrections du 6 décembre 2026 » ci-dessous.
 
 Voir [docs/DEVELOPER_GUIDE.md § 5](docs/DEVELOPER_GUIDE.md) pour la liste complète et les correctifs proposés.
 

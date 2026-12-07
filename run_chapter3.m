@@ -1,4 +1,4 @@
-function run_chapter3()
+function run_chapter3(case_names)
 % RUN_CHAPTER3  Reproduit l'ensemble des cas-tests du Chapitre 3
 %               du memoire de Mohamed JANANE ALLAH (Master 2017).
 %
@@ -6,8 +6,8 @@ function run_chapter3()
 %   et sauvegarde figures (.png) + solutions (.mat) dans le dossier results/.
 %
 %   Usage :
-%       run_chapter3            % lance les 6 cas
-%       cfg = make_case('zircon');  sim = simulate_case(cfg);  % cas isole
+%       run_chapter3              % lance les 6 cas
+%       run_chapter3({'acier'})   % un seul cas (ou une liste de cas)
 %
 %   Voir docs/USER_GUIDE.md pour la description detaillee des cas-tests.
 %
@@ -16,7 +16,11 @@ function run_chapter3()
     results_dir = fullfile(pwd, 'results');
     if ~exist(results_dir, 'dir'); mkdir(results_dir); end
 
-    case_names = {'zircon','acier','fgm_n2','bicouche','fgm_n5','fgm_n7'};
+    if nargin < 1 || isempty(case_names)
+        case_names = {'zircon','acier','fgm_n2','bicouche','fgm_n5','fgm_n7'};
+    elseif ischar(case_names)
+        case_names = {case_names};
+    end
     t_total = tic;
 
     for k = 1:numel(case_names)
@@ -44,6 +48,10 @@ function cfg = make_case(name)
     cfg.omega = 15;    % pulsation de la modulation lambda(t) = sin(omega*t)
     cfg.Fx    = 0;
 
+    % Charge : -1e7 N pour tous les cas. Le memoire annonce -1e9 N pour les cas
+    % FGM / bi-couche, valeur ajustee a la rigidite erronee de l'ancien COMPOR.m
+    % (rigidite x414, voir docs/THEORY_CODE_MAPPING.md Sec. 6) ; avec la loi de
+    % comportement corrigee -1e9 N donnerait des fleches de plusieurs metres.
     switch name
         case 'zircon'
             cfg.section = '3.5.1 Fig 3.4';
@@ -61,25 +69,25 @@ function cfg = make_case(name)
             cfg.section = '3.5.2 Fig 3.8/3.9 (P-FGM)';
             cfg.TYPE = 'FGM';  cfg.N = 2;
             cfg.nx = 25;  cfg.nz = 5;
-            cfg.Fz = -1e9;  cfg.dt = 1e-4;  cfg.Tmax = 1.0;  cfg.P = 23;
+            cfg.Fz = -1e7;  cfg.dt = 1e-4;  cfg.Tmax = 1.0;  cfg.P = 23;
 
         case 'bicouche'
             cfg.section = '3.5.2 Fig 3.8/3.9 (bi-couche)';
             cfg.TYPE = 'BICOUCHE';  cfg.N = 0;
             cfg.nx = 25;  cfg.nz = 5;
-            cfg.Fz = -1e9;  cfg.dt = 1e-4;  cfg.Tmax = 1.0;  cfg.P = 23;
+            cfg.Fz = -1e7;  cfg.dt = 1e-4;  cfg.Tmax = 1.0;  cfg.P = 23;
 
         case 'fgm_n5'
             cfg.section = '3.5.3 Fig 3.12/3.13 (N=5)';
             cfg.TYPE = 'FGM';  cfg.N = 5;
             cfg.nx = 25;  cfg.nz = 5;
-            cfg.Fz = -1e9;  cfg.dt = 2e-4;  cfg.Tmax = 2.0;  cfg.P = 23;
+            cfg.Fz = -1e7;  cfg.dt = 2e-4;  cfg.Tmax = 2.0;  cfg.P = 23;
 
         case 'fgm_n7'
             cfg.section = '3.5.3 Fig 3.12/3.13 (N=7)';
             cfg.TYPE = 'FGM';  cfg.N = 7;
             cfg.nx = 25;  cfg.nz = 5;
-            cfg.Fz = -1e9;  cfg.dt = 2e-4;  cfg.Tmax = 2.0;  cfg.P = 23;
+            cfg.Fz = -1e7;  cfg.dt = 2e-4;  cfg.Tmax = 2.0;  cfg.P = 23;
 
         otherwise
             error('run_chapter3:unknownCase', 'Cas inconnu : %s', name);

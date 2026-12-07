@@ -9,8 +9,8 @@ function [RES] = residuVec(CONN, COOR, D, rho, Un, An)
 %   Entrées :
 %     CONN : connectivités (nelt x 8) — éléments Q8
 %     COOR : coordonnées (nnoeud x 2)
-%     D    : matrice de comportement assemblée par COMPOR
-%     rho  : masse volumique assemblée par COMPOR
+%     D    : matrice de comportement fournie par COMPOR (3x3 ou 3x3xnpgxnelt, voir DPG)
+%     rho  : masse volumique fournie par COMPOR (scalaire ou npgxnelt, voir RPG)
 %     Un   : vecteur déplacement au pas n   (ndlt x 1)
 %     An   : vecteur accélération au pas n  (ndlt x 1)
 %
@@ -53,10 +53,12 @@ for iel = 1:nelt
     for IG = 1:npg
         [N, G, detJ] = FForme(r(IG), s(IG), x, z);
         TETA = G * VEG;
+        Dg   = DPG(D, iel, IG);
+        rg   = RPG(rho, iel, IG);
         A    = AO(TETA);
         B    = (H + A) * G;
-        S    = D * (H + 0.5*A) * TETA;
-        M1   = rho * (N') * N;
+        S    = Dg * (H + 0.5*A) * TETA;
+        M1   = rg * (N') * N;
         RR   = RR + (M1*VEGpp + B'*S) * detJ * w(IG);
     end
 

@@ -52,12 +52,12 @@ PRO_FGM.m
 ├── force.m
 ├── CoLimte.m
 └── BOUCLE TEMPS :
-    ├── Matrice.m ── Matric_elm.m ── FForme.m, AO.m, GAUSS.m
+    ├── Matrice.m ── Matric_elm.m ── FForme.m, AO.m, GAUSS.m, DPG.m, RPG.m
     │                                MAT_GLOB.m, DDL_ELE.m
-    ├── sec_membre.m ── SMELLO.m ── FForme.m, AO.m, GAUSS.m
+    ├── sec_membre.m ── SMELLO.m ── FForme.m, AO.m, GAUSS.m, DPG.m, RPG.m
     ├── BOUCLE MAN :
-    │   └── Fnlp.m ── Spnl.m, FForme.m, AO.m, GAUSS.m, DDL_ELE.m
-    └── residuVec.m ── FForme.m, AO.m, GAUSS.m, DDL_ELE.m
+    │   └── Fnlp.m ── Spnl.m, FForme.m, AO.m, GAUSS.m, DDL_ELE.m, DPG.m
+    └── residuVec.m ── FForme.m, AO.m, GAUSS.m, DDL_ELE.m, DPG.m, RPG.m
 ```
 
 ### 3.1 Fichiers orphelins (code mort)
@@ -111,75 +111,37 @@ Conformité : ✓ (le `−Fp` correspond bien au `−F^{nl}_{P-1}` de l'équatio
 
 ## 5. Dette technique et correctifs prioritaires
 
-### 5.1 🔴 Bug critique — signature de `residuVec.m`
+### 5.1 ✅ Résolu — signature de `residuVec.m`
 
-**Symptôme** : à l'exécution, `Not enough input arguments` dans `residuVec`.
+`residuVec(CONN, COOR, D, rho, Un, An)` a désormais la signature attendue par les drivers (`PRO_FGM.m`, `run_chapter3.m`) et lit `D` et `rho` par point de Gauss (`DPG`, `RPG`).
 
-**Cause** :
-- Définition ([`residuVec.m:1`](../residuVec.m)) : `function [RES] = residuVec(CONN, COOR, V, Vpp, Lz)` (5 args)
-- Appel ([`PRO_FGM.m:116`](../PRO_FGM.m)) : `residuVec(CONN, COOR, D, rho, Un, An)` (6 args)
+### 5.2 ✅ Résolu — cas bi-couche et loi de comportement graduée
 
-**Correctif proposé** : harmoniser la signature côté `residuVec.m` :
+Le cas `'BICOUCHE'` existe dans [`COMPOR.m`](../COMPOR.m) (acier au-dessus du plan moyen, zircon en dessous).
 
-```matlab
-function [RES] = residuVec(CONN, COOR, D, rho, Un, An)
-    nelt   = size(CONN,1);
-    nnoeud = size(COOR,1);
-    ndpn   = 2;
-    nnel   = 8;
-    RES    = zeros(nnoeud*ndpn, 1);
-    for iel = 1:nelt
-        % ... extraction VEG, VEGpp ...
-        for IG = 1:size(r,2)
-            [N, G, detJ] = FForme(r(IG), s(IG), x, z);
-            TETA = G * VEG;
-            H = [1 0 0 0; 0 0 0 1; 0 1 1 0];
-            A = AO(TETA);
-            B = (H + A) * G;
-            S = D * (H + 0.5*A) * TETA;
-            M1 = rho * (N') * N;
-            RR = RR + (M1*VEGpp + B'*S) * detJ * w(IG);
-        end
-        % ... assemblage ...
-    end
-end
-```
+**Correction du 6 déc. 2026** (cas `'FGM'` et `'BICOUCHE'`). L'ancienne version **additionnait** `D` (et `rho` pour le bi-couche) sur tous les points de Gauss de tous les éléments, puis passait cette somme comme **une seule matrice constante** à toutes les routines d'intégration. Conséquences : rigidité multipliée par 414 (46 éléments × 9 points), aucune variation de $E$ selon $z$, fraction volumique $(z/h+\tfrac12)^N$ évaluée hors de $[0,1]$ (le maillage va de $z=0$ à $z=L_z$ alors que la loi suppose $|z|\le h/2$).
 
-**Notes supplémentaires** :
-- Supprimer le recalcul interne des propriétés matériau (incohérent avec `N_exposant`).
-- `rho` doit être passé en argument (la valeur scalaire actuelle issue de `COMPOR.m` est en réalité une **somme** sur les points de Gauss — bizarrerie à vérifier également).
+Désormais `COMPOR` renvoie les propriétés **par point de Gauss** :
 
-### 5.2 🔴 Cas bi-couche manquant
+| Matériau | `D` | `rho` |
+|---|---|---|
+| `'MET'`, `'CRM'` | 3×3 | scalaire |
+| `'FGM'`, `'BICOUCHE'` | 3×3×9×nelt, `D(:,:,ig,iel)` | 9×nelt, `rho(ig,iel)` |
 
-La Fig 3.8/3.9 du mémoire compare le P-FGM à un composite **bi-couche Acier/Zircon** (sandwich), mais [`COMPOR.m`](../COMPOR.m) ne propose que `MET`, `CRM`, `FGM`.
+Les routines d'intégration lisent la valeur locale avec [`DPG.m`](../DPG.m) et [`RPG.m`](../RPG.m), qui acceptent les deux formes (un matériau homogène n'a donc rien à changer) :
 
-**Correctif** : ajouter
+| Routine | Modification |
+|---|---|
+| `Matrice.m` → `Matric_elm.m` | indice d'élément `iel` transmis ; `DPG`/`RPG` à chaque point de Gauss |
+| `sec_membre.m` → `SMELLO.m` | idem |
+| `Fnlp.m` → `Spnl.m` | `Fnlp` passe `DPG(D, iel, ii)` à `Spnl` (inchangé) |
+| `residuVec.m` | `DPG`/`RPG` à chaque point de Gauss |
 
-```matlab
-case 'BICOUCHE'
-    D = 0; rho = 0;
-    nelt = size(CONN,1);
-    Em = 210e9;  Vm = 0.30; rohm = 7850;   % Acier (z > 0)
-    Ec = 150e9;  Vc = 0.30; rohc = 3000;   % Zircon (z < 0)
-    h  = Lz;
-    for i = 1:nelt
-        z_el = COOR(CONN(i,:), 2);
-        [r, s, ~] = GAUSS;
-        for in = 1:size(r,2)
-            [N, ~, ~] = FUNCTION(r(in), s(in));
-            Z = N(1, 1:2:end) * z_el;
-            if Z >= 0     % moitié supérieure : acier
-                E = Em; V = Vm; rho_local = rohm;
-            else          % moitié inférieure : zircon
-                E = Ec; V = Vc; rho_local = rohc;
-            end
-            D   = D + (E/(1-V^2)) * [1 V 0; V 1 0; 0 0 (1-V)/2];
-            rho = rho + rho_local;
-        end
-    end
-```
+> Les routines historiques `ORDER_1.m`, `OrdreP.m`, `SM_FPNL.m` et `fe_elm.m` ne sont appelées par aucun driver ; elles attendent encore un `D` constant et n'ont pas été modifiées.
 
-> ⚠️ Le découpage `D = D + ...` à chaque point de Gauss est conforme à l'implémentation FGM existante (qui somme sur les éléments × pts de Gauss), mais cette logique mériterait d'être refondue : le module D devrait être recalculé **dans la boucle d'assemblage matriciel** (Matric_elm.m), pas une fois pour toutes au démarrage.
+**Poids de Gauss** : `GAUSS.m` avait permuté les poids des milieux de côtés et du centre (somme 4,89 au lieu de 4). Corrigé le même jour.
+
+Le script [`validation_poutre.m`](../validation_poutre.m) vérifie le résultat contre la théorie des poutres (voir le README).
 
 ### 5.3 🟠 Externaliser les paramètres physiques
 
@@ -195,7 +157,7 @@ function p = parameters(case_name)
         case 'FGM_3_5_3_N2'
             p.TYPE = 'FGM'; p.N = 2;
             p.nx = 25; p.nz = 5; p.Lx = 10; p.Lz = 1;
-            p.Fz = -1e9; p.dt = 2e-4; p.Tmax = 2.0; p.P = 23;
+            p.Fz = -1e7; p.dt = 2e-4; p.Tmax = 2.0; p.P = 23;   % le mémoire annonce -1e9 (voir USER_GUIDE § 3.2)
         % ... etc
     end
     p.eps = 1e-6;

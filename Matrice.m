@@ -18,7 +18,7 @@ Ue=zeros(ndl*NBN,1);
         end
     end
     [I]=DDL_ELE(nd,ndl);
-    [Ke,Me]=Matric_elm(x,z,Ue,D,roh);
+    [Ke,Me]=Matric_elm(x,z,Ue,D,roh,i);
     [Kg]=MAT_GLOB(Kg,Ke,I);
     [Mg]=MAT_GLOB(Mg,Me,I);
     end

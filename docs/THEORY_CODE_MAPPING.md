@@ -12,10 +12,10 @@ Ce document trace, **équation par équation**, la correspondance entre le Chapi
 
 | Concept PDF | Équation | Code | Conformité |
 |---|---|---|---|
-| Loi de mélange P-FGM, module d'Young | $E(z)_F = (E_1 - E_2)\,V(z)_m + E_2$ | [`COMPOR.m:38`](../COMPOR.m) : `E = g*Em + (1-g)*Ec` | ✅ (avec $E_1 = E_m$, $E_2 = E_c$) |
-| Loi de mélange P-FGM, Poisson | $\nu(z)_F = (\nu_1 - \nu_2)\,V(z)_m + \nu_2$ | [`COMPOR.m:39`](../COMPOR.m) : `V = g*Vm + (1-g)*Vc` | ✅ |
-| Loi de mélange P-FGM, densité | $\rho(z)_F = (\rho_1 - \rho_2)\,V(z)_m + \rho_2$ | [`COMPOR.m:40`](../COMPOR.m) : `rho = g*rohm + (1-g)*rohc` | ✅ |
-| Fraction volumique | $V(z)_m = (z/h + 1/2)^N$ | [`COMPOR.m:37`](../COMPOR.m) : `g = (Z/h + 0.5).^N_exposant` | ✅ |
+| Loi de mélange P-FGM, module d'Young | $E(z)_F = (E_1 - E_2)\,V(z)_m + E_2$ | [`COMPOR.m:75`](../COMPOR.m) : `E = g*Em + (1-g)*Ec` | ✅ (avec $E_1 = E_m$, $E_2 = E_c$) |
+| Loi de mélange P-FGM, Poisson | $\nu(z)_F = (\nu_1 - \nu_2)\,V(z)_m + \nu_2$ | [`COMPOR.m:76`](../COMPOR.m) : `V = g*Vm + (1-g)*Vc` | ✅ |
+| Loi de mélange P-FGM, densité | $\rho(z)_F = (\rho_1 - \rho_2)\,V(z)_m + \rho_2$ | [`COMPOR.m:77`](../COMPOR.m) : `rho(in,i) = g*rohm + (1-g)*rohc` | ✅ |
+| Fraction volumique | $V(z)_m = (z/h + 1/2)^N$ | [`COMPOR.m:70`](../COMPOR.m) : `g = (Zm/h + 0.5)^N_exposant`, où `Zm` est la cote du point de Gauss mesurée depuis le plan moyen (le maillage va de $z=0$ à $z=L_z$) | ✅ (corrigé le 6 déc. 2026, voir ci-dessous) |
 
 ### 1.2 Champ de déplacement (§ 3.2.2)
 
@@ -53,7 +53,7 @@ A = [TETA(1)   0         TETA(3)   0       ;
 
 | Équation PDF | Code | Conformité |
 |---|---|---|
-| (3.8)–(3.9) $\{S\} = [C(z)]\{\gamma\}$, $[C(z)] = \tfrac{E(z)}{1-\nu(z)^2} \begin{bmatrix}1 & \nu & 0 \\ \nu & 1 & 0 \\ 0 & 0 & (1-\nu)/2\end{bmatrix}$ | [`COMPOR.m:41`](../COMPOR.m) : `D = D + (E/(1-V^2))*[1 V 0; V 1 0; 0 0 (1-V)/2]` | ✅ |
+| (3.8)–(3.9) $\{S\} = [C(z)]\{\gamma\}$, $[C(z)] = \tfrac{E(z)}{1-\nu(z)^2} \begin{bmatrix}1 & \nu & 0 \\ \nu & 1 & 0 \\ 0 & 0 & (1-\nu)/2\end{bmatrix}$ | [`COMPOR.m:78`](../COMPOR.m) : `D(:,:,in,i) = (E/(1-V^2))*[1 V 0; V 1 0; 0 0 (1-V)/2]` — évaluée à **chaque point de Gauss** et lue par `DPG.m` | ✅ (corrigé le 6 déc. 2026) |
 
 ---
 
@@ -145,7 +145,7 @@ A = [TETA(1)   0         TETA(3)   0       ;
 | § 3.4.4 Séries Taylor MAN | Complète | ✅ |
 | § 3.4.5 Continuation | Complète | ✅ |
 | § 3.5.1 Cas isotropes | Reproductible (Zircon, Acier) | ✅ |
-| § 3.5.2 Composite bi-couche | **Cas bi-couche manquant dans COMPOR.m** | ⚠ |
+| § 3.5.2 Composite bi-couche | Cas `'BICOUCHE'` de `COMPOR.m` (acier au-dessus du plan moyen, zircon en dessous) | ✅ |
 | § 3.5.3 Influence N (P-FGM) | Reproductible | ✅ |
 
 ---
@@ -153,9 +153,21 @@ A = [TETA(1)   0         TETA(3)   0       ;
 ## 5. Différences notables entre le PDF et le code
 
 1. **Loi E-FGM** (mémoire § 2.4.5, Tableau 2.6) annoncée mais **non implémentée** dans `COMPOR.m`.
-2. **Cas « composite bi-couche »** (Fig 3.8/3.9) annoncé mais **non implémenté**.
-3. **Paramètres physiques codés en dur** : matériaux uniquement Acier (210 GPa, 7850 kg/m³) et Zircon (150 GPa, 3000 kg/m³). Le mémoire mentionne aussi Aluminium et Alumine pour les cas linéaires du Ch. 2.
-4. **Maillage** : code utilise 46 éléments par défaut ; mémoire annonce 94 (cas 3.5.1) ou 24 (cas 3.5.2). Voir [DEVELOPER_GUIDE.md § 5](DEVELOPER_GUIDE.md).
-5. **Bug de signature `residuVec`** (cf. DEV § 5.1) bloque le calcul du résidu de la Fig 3.6 / 3.10 dans l'état actuel.
+2. **Paramètres physiques codés en dur** : matériaux uniquement Acier (210 GPa, 7850 kg/m³) et Zircon (150 GPa, 3000 kg/m³). Le mémoire mentionne aussi Aluminium et Alumine pour les cas linéaires du Ch. 2.
+3. **Maillage** : code utilise 46 éléments par défaut ; mémoire annonce 94 (cas 3.5.1) ou 24 (cas 3.5.2). Voir [DEVELOPER_GUIDE.md § 5](DEVELOPER_GUIDE.md).
 
 Ces écarts sont **typiques d'un code de recherche** où les paramètres sont ajustés à la main par cas-test. Une refactorisation centralisant les paramètres (cf. DEV § 5.3) suffit à les résoudre.
+
+---
+
+## 6. Corrections du 6 décembre 2026 (`GAUSS.m`, `COMPOR.m`)
+
+Deux erreurs de l'implémentation d'origine faussaient les résultats ; elles sont corrigées et la validation linéaire (voir le [README](../README.md#validation-linéaire-contre-la-théorie-des-poutres)) confirme l'accord avec la théorie des poutres.
+
+1. **Poids de Gauss** (`GAUSS.m`) : les poids des milieux de côtés ($\tfrac{5}{9}\cdot\tfrac{8}{9}$) et du centre ($\tfrac{8}{9}\cdot\tfrac{8}{9}$) étaient permutés ; leur somme valait $4{,}89$ au lieu de $4$, d'où des matrices $K$ et $M$ trop grandes de 22 %.
+2. **Loi de comportement graduée** (`COMPOR.m`, cas `'FGM'` et `'BICOUCHE'`) :
+   - $[C]$ était **additionnée** sur tous les points de Gauss de tous les éléments, puis utilisée comme **une seule matrice constante** : rigidité multipliée par le nombre de points de Gauss (414 pour 46 éléments) et aucune variation de $E$ selon $z$ ;
+   - la fraction volumique $(z/h+\tfrac12)^N$, établie pour $z\in[-h/2,h/2]$, était appliquée à des cotes de $0$ à $L_z$ (valeurs hors de $[0,1]$), et $ho$ était écrasée à chaque point (valeur du dernier point seulement) ;
+   - `COMPOR` renvoie maintenant $[C]$ et $ho$ **par point de Gauss** (`D` : 3×3×9×nelt, `rho` : 9×nelt), avec la cote mesurée depuis le plan moyen ; `Matric_elm`, `SMELLO`, `Fnlp` et `residuVec` les lisent via `DPG.m` et `RPG.m`. Les cas `'MET'` et `'CRM'` gardent une matrice 3×3 et un scalaire.
+
+Conséquence : les résultats des cas P-FGM et bi-couche du mémoire (Fig. 3.8 à 3.13) ne sont plus ceux de l'implémentation d'origine ; les charges `Fz = -1e9` de ces cas avaient été ajustées à la rigidité erronée.
